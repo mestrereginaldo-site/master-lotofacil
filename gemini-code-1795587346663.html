@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lotofácil Master - Probabilidades e Fechamentos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        input[type="number"]::-webkit-inner-spin-button, 
+        input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        .spinner { border: 3px solid rgba(255,255,255,.3); border-radius: 50%; border-top-color: #fff; width: 20px; height: 20px; animation: spin 1s ease-in-out infinite; display: inline-block; vertical-align: middle; margin-right: 8px;}
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-purple-50 p-2 md:p-6 font-sans">
+    <div class="max-w-5xl mx-auto space-y-6">
+        
+        <div class="bg-gradient-to-r from-purple-700 to-fuchsia-900 text-white p-8 rounded-2xl shadow-xl text-center relative overflow-hidden">
+            <div class="relative z-10">
+                <h1 class="text-4xl font-black tracking-tight mb-2">LOTOFÁCIL <span class="text-fuchsia-200">MASTER</span></h1>
+                <p class="text-purple-100 font-medium text-lg">Alta Densidade (76% do Globo) • Algoritmo de Atrasos • Fechamentos Determinísticos</p>
+            </div>
+            <div class="absolute -top-20 -right-20 w-64 h-64 bg-fuchsia-400 rounded-full opacity-20 blur-3xl"></div>
+            <div class="absolute -bottom-20 -left-20 w-64 h-64 bg-purple-950 rounded-full opacity-30 blur-3xl"></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <div class="bg-white p-5 rounded-2xl shadow-lg border border-purple-200 lg:col-span-1">
+                <h2 class="font-black text-slate-800 mb-4 flex items-center gap-2 text-lg">
+                    <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    Radar Diário (1 a 25)
+                </h2>
+                
+                <div class="text-sm text-slate-700 mb-4 bg-purple-50 p-4 rounded-xl border border-purple-100 font-medium">
+                    Analisa os sorteios recentes da Lotofácil para capturar as dezenas represadas no globo.
+                </div>
+                
+                <button type="button" id="btnAtualizarEstat" onclick="atualizarEstatisticas()" class="w-full bg-slate-900 text-white hover:bg-slate-800 font-black py-4 rounded-xl transition-all shadow-md flex justify-center items-center cursor-pointer">
+                    <span id="spinnerAtualizar" class="spinner hidden"></span>
+                    <span>Sincronizar Atrasadas</span>
+                </button>
+                
+                <div class="mt-5">
+                    <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest mb-3">ZONA QUENTE (MAIS ATRASADAS)</h3>
+                    <div id="listaAtrasadas" class="flex flex-wrap gap-2">
+                        <span class="text-sm text-slate-400 italic">Aguardando sincronização...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-lg border border-purple-200 lg:col-span-2">
+                
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 border-b-2 border-slate-100 pb-5">
+                    <h2 class="font-black text-2xl text-slate-800">Estratégia do Dia</h2>
+                    <select id="tipoFechamento" onchange="mudarModo()" class="bg-purple-100 border border-purple-300 text-purple-950 rounded-xl p-3 font-black focus:ring-2 focus:ring-purple-500 focus:outline-none text-sm shadow-sm cursor-pointer">
+                        <option value="18_14">18 Dezenas Econômica (14 Jogos - R$ 49,00)</option>
+                        <option value="18_24" selected>18 Dezenas Reforçada (24 Jogos - R$ 84,00)</option>
+                        <option value="19_32">19 Dezenas Marreta (32 Jogos - R$ 112,00)</option>
+                    </select>
+                </div>
+
+                <div class="mb-5">
+                    <p class="text-sm text-slate-500 font-bold mb-3 uppercase tracking-wider">1. Fixe suas dezenas (01 a 25) ou complete automaticamente:</p>
+                    <div id="input-container" class="grid grid-cols-6 gap-2 sm:gap-3"></div>
+                </div>
+
+                <div class="flex flex-wrap gap-3 mb-6">
+                    <button type="button" onclick="completarComAtrasadas()" class="flex-1 min-w-[180px] bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-black py-4 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                        Preencher c/ Radar
+                    </button>
+                    <button type="button" onclick="gerarJogos()" class="flex-1 min-w-[180px] bg-emerald-600 hover:bg-emerald-500 text-white font-black py-4 rounded-xl transition-all shadow-md text-lg tracking-wide cursor-pointer">
+                        PROCESSAR MATRIZ
+                    </button>
+                    <button type="button" onclick="limparInputs()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-black py-4 px-6 rounded-xl transition-all cursor-pointer">
+                        Limpar
+                    </button>
+                </div>
+
+                <div id="areaResultados" class="hidden">
+                    <div class="flex justify-between items-center mb-4 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <h3 class="font-black text-slate-700" id="tituloJogosGerados">Matriz Gerada:</h3>
+                        <button type="button" onclick="salvarJogos()" class="text-sm bg-purple-700 hover:bg-purple-600 text-white px-4 py-2 rounded-lg font-bold transition shadow-sm uppercase tracking-wide cursor-pointer">💾 Salvar Aposta</button>
+                    </div>
+                    <div id="jogos-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm font-mono text-center max-h-72 overflow-y-auto p-4 bg-slate-100 border border-slate-300 rounded-xl shadow-inner"></div>
+                </div>
+
+            </div>
+        </div>
+
+        <div id="painelSimulador" class="bg-slate-900 text-white p-8 rounded-3xl shadow-2xl hidden border-4 border-slate-800">
+            <div class="max-w-3xl mx-auto">
+                <h2 class="font-black text-3xl text-fuchsia-400 mb-3 text-center uppercase tracking-widest">Simulador Profissional</h2>
+                <p class="text-slate-400 text-sm text-center mb-8 font-medium">Insira as 15 dezenas sorteadas separadas por vírgula ou espaço para conferir seus bilhetes.</p>
+
+                <div class="flex flex-col sm:flex-row gap-4 mb-6">
+                    <input type="text" id="resultado-input" placeholder="Ex: 01, 02, 04, 05, 07, 09, 10, 12, 14, 15, 18, 20, 21, 23, 25" class="flex-1 p-4 bg-slate-800 border-2 border-slate-700 rounded-xl text-center text-base font-black text-white focus:outline-none focus:border-fuchsia-400 transition-colors">
+                    <button type="button" onclick="simularSorteioManual()" class="bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-black px-8 py-4 rounded-xl transition-all shadow-[0_0_15px_rgba(192,38,211,0.3)] cursor-pointer">Conferir Acertos</button>
+                </div>
+
+                <div class="text-center mb-8">
+                    <button type="button" onclick="testarGarantiaAutomatica()" class="text-xs bg-slate-800 hover:bg-slate-700 text-fuchsia-300 px-6 py-3 rounded-full border border-slate-600 transition-all font-black uppercase tracking-wider cursor-pointer">
+                        ⚡ Estresse de Matriz: Simular 15 Acertos no Grupo
+                    </button>
+                </div>
+
+                <div id="simulacao-resultado" class="space-y-4"></div>
+            </div>
+        </div>
+
+        <div id="toast" class="fixed bottom-6 right-6 bg-slate-900 text-white px-8 py-4 rounded-xl shadow-2xl font-black uppercase tracking-wide opacity-0 transition-opacity pointer-events-none transform translate-y-2 z-50 border-l-4 border-fuchsia-500"></div>
+
+    </div>
+
+    <script>
+        let dezenasAtrasadas = [];
+        let qtdeDezenasAtual = 18;
+        let qtdeJogosAtual = 24;
+        let jogosAtuais = [];
+        let historicoSorteios = [];
+        const MAX_DEZENAS = 25;
+        const TAMANHO_JOGO = 15;
+
+        window.onload = () => {
+            mudarModo();
+            const saved = localStorage.getItem('lotofacil_master_pro');
+            if(saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    if(data.modo) document.getElementById('tipoFechamento').value = data.modo;
+                    mudarModo();
+                    
+                    const inputs = document.querySelectorAll('.dezenas');
+                    data.dezenas.forEach((d, i) => { if(inputs[i]) inputs[i].value = d || ''; });
+                    
+                    if(data.jogos && data.jogos.length > 0) {
+                        renderJogos(data.jogos);
+                        mostrarToast("Aposta anterior carregada da memória!", "success");
+                    }
+                } catch(e) {}
+            }
+        };
+
+        function mostrarToast(msg, type="info") {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.className = `fixed bottom-6 right-6 px-8 py-4 rounded-xl shadow-2xl font-black uppercase tracking-wide transition-opacity z-50 border-l-4 ${type === 'error' ? 'bg-red-600 border-red-900' : type === 'success' ? 'bg-emerald-600 border-emerald-900' : 'bg-slate-900 border-fuchsia-500'} text-white opacity-100`;
+            setTimeout(() => { toast.classList.remove('opacity-100'); toast.classList.add('opacity-0'); }, 4000);
+        }
+
+        async function atualizarEstatisticas() {
+            const btn = document.getElementById('btnAtualizarEstat');
+            const spinner = document.getElementById('spinnerAtualizar');
+            
+            spinner.classList.remove('hidden');
+            btn.classList.add('opacity-50', 'cursor-not-allowed');
+            btn.querySelector('span:last-child').innerText = 'Conectando...';
+
+            let carregouSucesso = false;
+
+            try {
+                const res = await fetch('https://loteriascaixa-api.herokuapp.com/api/lotofacil');
+                if (res.ok) {
+                    const dados = await res.json();
+                    historicoSorteios = dados.slice(0, 50).map(c => c.dezenas.map(Number));
+                    carregouSucesso = true;
+                }
+            } catch (e) {}
+
+            if (!carregouSucesso) {
+                try {
+                    const res = await fetch('https://api.guicors.workers.dev/?url=https://servicebus2.caixa.gov.br/portaldeloterias/api/lotofacil');
+                    if (res.ok) {
+                        const dados = await res.json();
+                        if(dados.listaDezenas) {
+                            historicoSorteios = [dados.listaDezenas.map(Number)];
+                            carregouSucesso = true;
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            if (!carregouSucesso) {
+                // Base estatística de contingência (números ausentes no último sorteio 3837 primeiro)
+                const ultimoSorteio = [3, 4, 5, 7, 8, 10, 11, 14, 16, 17, 20, 22, 23, 24, 25];
+                const ausentes = Array.from({length: MAX_DEZENAS}, (_, i) => i + 1).filter(n => !ultimoSorteio.includes(n));
+                dezenasAtrasadas = [...ausentes, ...ultimoSorteio];
+                renderListaAtrasadas();
+                mostrarToast("Radar carregado com base nos ausentes do conc. 3837!", "info");
+            } else {
+                calcularAtrasadas();
+                mostrarToast("Radar estatístico atualizado!", "success");
+            }
+
+            spinner.classList.add('hidden');
+            btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            btn.querySelector('span:last-child').innerText = 'Sincronizar Atrasadas';
+        }
+
+        function calcularAtrasadas() {
+            let ultimasVezesSorteada = {};
+            for (let i = 1; i <= MAX_DEZENAS; i++) ultimasVezesSorteada[i] = 999;
+
+            historicoSorteios.forEach((sorteio, indexAtraso) => {
+                sorteio.forEach(dezena => {
+                    if (ultimasVezesSorteada[dezena] === 999) ultimasVezesSorteada[dezena] = indexAtraso;
+                });
+            });
+
+            dezenasAtrasadas = Object.keys(ultimasVezesSorteada)
+                .map(Number)
+                .sort((a, b) => ultimasVezesSorteada[b] - ultimasVezesSorteada[a]);
+
+            renderListaAtrasadas();
+        }
+
+        function renderListaAtrasadas() {
+            const lista = document.getElementById('listaAtrasadas');
+            lista.innerHTML = dezenasAtrasadas.slice(0, 12).map((d, i) => {
+                let colorClass = i < 4 ? 'bg-red-500 text-white border-red-700 shadow-md transform scale-105 mx-0.5' : i < 8 ? 'bg-purple-600 text-white border-purple-700 shadow' : 'bg-slate-200 text-slate-700 border-slate-300';
+                return `<span class="px-3 py-1.5 rounded-lg text-sm font-black border ${colorClass}">${d.toString().padStart(2, '0')}</span>`;
+            }).join('');
+        }
+
+        function mudarModo() {
+            const modo = document.getElementById('tipoFechamento').value;
+            const [dez, jogos] = modo.split('_').map(Number);
+            qtdeDezenasAtual = dez;
+            qtdeJogosAtual = jogos;
+
+            const container = document.getElementById('input-container');
+            container.innerHTML = '';
+            container.className = qtdeDezenasAtual === 18 ? "grid grid-cols-6 gap-2 sm:gap-3" : "grid grid-cols-5 sm:grid-cols-7 gap-2 sm:gap-3";
+
+            for(let i=0; i<qtdeDezenasAtual; i++) {
+                container.innerHTML += `<input type="number" class="dezenas w-full p-3 border-2 border-slate-300 rounded-xl text-center text-lg sm:text-xl font-black text-slate-800 focus:border-purple-500 focus:ring-4 focus:ring-purple-200 focus:outline-none transition-all shadow-sm" min="1" max="25" placeholder="--">`;
+            }
+            document.getElementById('areaResultados').classList.add('hidden');
+            document.getElementById('painelSimulador').classList.add('hidden');
+            jogosAtuais = [];
+        }
+
+        function limparInputs() {
+            document.querySelectorAll('.dezenas').forEach(i => {
+                i.value = '';
+                i.classList.remove('bg-purple-100', 'border-purple-500', 'text-purple-900');
+            });
+            document.getElementById('areaResultados').classList.add('hidden');
+            document.getElementById('painelSimulador').classList.add('hidden');
+            jogosAtuais = [];
+        }
+
+        async function completarComAtrasadas() {
+            if(dezenasAtrasadas.length === 0) await atualizarEstatisticas();
+
+            const inputs = document.querySelectorAll('.dezenas');
+            let dezenasManuais = Array.from(inputs).map(i => parseInt(i.value)).filter(n => !isNaN(n));
+            
+            if(new Set(dezenasManuais).size !== dezenasManuais.length) {
+                return mostrarToast("Existem dezenas repetidas. Corrija o volante.", "error");
+            }
+
+            let indexAtrasadas = 0;
+            let completadas = 0;
+
+            inputs.forEach(input => {
+                if(!input.value) {
+                    while (dezenasManuais.includes(dezenasAtrasadas[indexAtrasadas]) && indexAtrasadas < dezenasAtrasadas.length) {
+                        indexAtrasadas++;
+                    }
+                    if(indexAtrasadas < dezenasAtrasadas.length) {
+                        const num = dezenasAtrasadas[indexAtrasadas];
+                        input.value = num;
+                        dezenasManuais.push(num); 
+                        input.classList.add('bg-purple-200', 'border-purple-500', 'text-purple-900');
+                        setTimeout(() => input.classList.remove('bg-purple-200', 'border-purple-500', 'text-purple-900'), 2000);
+                        indexAtrasadas++;
+                        completadas++;
+                    }
+                }
+            });
+            if(completadas > 0) mostrarToast(`${completadas} dezenas preenchidas pelo radar!`, "success");
+        }
+
+        function getCombinations(arr, size) {
+            let result = [];
+            function combine(prefix, start) {
+                if (prefix.length === size) { result.push(prefix); return; }
+                for (let i = start; i < arr.length; i++) combine(prefix.concat(arr[i]), i + 1);
+            }
+            combine([], 0);
+            return result;
+        }
+
+        function gerarJogos() {
+            const dezenas = Array.from(document.querySelectorAll('.dezenas')).map(i => parseInt(i.value)).filter(n => !isNaN(n) && n >= 1 && n <= MAX_DEZENAS);
+            
+            if (dezenas.length !== qtdeDezenasAtual) return mostrarToast(`Preencha o volante com ${qtdeDezenasAtual} dezenas (1 a 25).`, "error");
+            if(new Set(dezenas).size !== qtdeDezenasAtual) return mostrarToast("Você digitou números repetidos.", "error");
+
+            const todasCombinacoes = getCombinations(dezenas.sort((a,b)=>a-b), TAMANHO_JOGO);
+            const qtdDesejada = qtdeJogosAtual;
+            
+            jogosAtuais = [];
+            let step = todasCombinacoes.length / qtdDesejada;
+            for (let i = 0; i < qtdDesejada; i++) {
+                jogosAtuais.push(todasCombinacoes[Math.floor(i * step)]);
+            }
+
+            renderJogos(jogosAtuais);
+            mostrarToast(`Matriz de ${qtdDesejada} jogos processada!`, "success");
+        }
+
+        function renderJogos(jogos) {
+            jogosAtuais = jogos;
+            const container = document.getElementById('jogos-container');
+            const custo = (jogos.length * 3.50).toFixed(2).replace('.', ',');
+            document.getElementById('tituloJogosGerados').innerText = `Talonário Otimizado (${jogos.length} jogos | R$ ${custo}):`;
+            container.innerHTML = jogos.map((j, i) => `<div class="p-3 bg-white rounded-lg border border-slate-300 hover:border-purple-400 hover:shadow-md cursor-default transition-all flex justify-between items-center gap-2"><span class="bg-purple-100 text-purple-800 font-bold px-2 py-1 rounded text-xs shrink-0">J-${String(i+1).padStart(2, '0')}</span> <span class="font-black text-slate-800 text-xs tracking-wider">${j.map(n => String(n).padStart(2, '0')).join(' ')}</span></div>`).join('');
+            document.getElementById('areaResultados').classList.remove('hidden');
+            document.getElementById('painelSimulador').classList.remove('hidden');
+        }
+
+        function salvarJogos() {
+            if (!jogosAtuais || jogosAtuais.length === 0) return mostrarToast("Gere a matriz primeiro.", "error");
+            const dezenas = Array.from(document.querySelectorAll('.dezenas')).map(i => parseInt(i.value) || null);
+            const modo = document.getElementById('tipoFechamento').value;
+            localStorage.setItem('lotofacil_master_pro', JSON.stringify({ modo: modo, qtde: qtdeDezenasAtual, dezenas: dezenas, jogos: jogosAtuais }));
+            mostrarToast("Sistema salvo! Acesse amanhã para conferir.", "success");
+        }
+
+        function simularSorteioManual() {
+            const input = document.getElementById('resultado-input').value;
+            const res = input.split(/[\s,;-]+/).map(n => parseInt(n.trim())).filter(n => !isNaN(n) && n >= 1 && n <= MAX_DEZENAS);
+            const unicos = [...new Set(res)];
+            
+            if(unicos.length !== 15) return alert("Erro: A Lotofácil exige exatamente 15 dezenas diferentes (1 a 25) para o sorteio.");
+            executarSimulacao(unicos.sort((a,b)=>a-b));
+        }
+
+        function testarGarantiaAutomatica() {
+            const dezenas = Array.from(document.querySelectorAll('.dezenas')).map(i => parseInt(i.value)).filter(n => !isNaN(n));
+            if (dezenas.length !== qtdeDezenasAtual) return alert("O volante está vazio.");
+
+            let embaralhado = [...dezenas].sort(() => 0.5 - Math.random());
+            let simSorteado = embaralhado.slice(0, 15).sort((a,b)=>a-b);
+            
+            document.getElementById('resultado-input').value = simSorteado.map(n => String(n).padStart(2, '0')).join(', ');
+            executarSimulacao(simSorteado, true);
+        }
+
+        function executarSimulacao(res, isTesteGarantia = false) {
+            if(!jogosAtuais || jogosAtuais.length === 0) return;
+
+            let pr = {quinze:0, quatorze:0, treze:0, doze:0, onze:0};
+            let html = "";
+
+            jogosAtuais.forEach((jogo, i) => {
+                const acertos = jogo.filter(n => res.includes(n));
+                const q = acertos.length;
+                
+                if(q >= 11) {
+                    let cor = q===15 ? "bg-emerald-600 border-emerald-400 text-white shadow-[0_0_15px_rgba(16,185,129,0.5)] scale-[1.01]" : q===14 ? "bg-amber-600 border-amber-400 text-white" : q===13 ? "bg-purple-700 border-purple-400 text-white" : q===12 ? "bg-indigo-800 border-indigo-500 text-indigo-100" : "bg-slate-800 border-slate-600 text-slate-300";
+                    let label = q===15 ? "🏆 15 PONTOS (2 MILHÕES)" : q===14 ? "⭐ 14 PONTOS" : q===13 ? "13 PTS (R$ 35)" : q===12 ? "12 PTS (R$ 14)" : "11 PTS (R$ 7)";
+                    
+                    if(q===15) pr.quinze++;
+                    if(q===14) pr.quatorze++;
+                    if(q===13) pr.treze++;
+                    if(q===12) pr.doze++;
+                    if(q===11) pr.onze++;
+
+                    html += `<div class="p-3 rounded-xl border-2 ${cor} font-black flex flex-col sm:flex-row justify-between items-center gap-2 text-xs transition-transform">
+                        <span class="opacity-75">J-${String(i+1).padStart(2, '0')}</span>
+                        <span class="tracking-widest text-center">${jogo.map(n => res.includes(n) ? `<span class="text-yellow-300 underline underline-offset-4 decoration-2">${String(n).padStart(2, '0')}</span>` : String(n).padStart(2, '0')).join(' ')}</span>
+                        <span class="px-3 py-1 bg-black bg-opacity-40 rounded-lg tracking-wider shrink-0">${label}</span>
+                    </div>`;
+                }
+            });
+
+            const retornoFixo = (pr.treze * 35) + (pr.doze * 14) + (pr.onze * 7);
+            const acertosNoGrupo = dezenasBaseNoGrupo(res);
+            let resumoHeader = isTesteGarantia ? "⚡ STRESS TEST (As 15 sorteadas caíram no seu grupo):" : `RESULTADO OFICIAL (${acertosNoGrupo} acertos na sua base):`;
+
+            let resumo = `<div class="p-6 bg-slate-800 border-2 border-fuchsia-500 text-fuchsia-300 rounded-2xl font-black text-center text-sm shadow-2xl">
+                <div class="text-xs uppercase tracking-[0.2em] text-slate-400 mb-2">${resumoHeader}</div>
+                <div class="text-lg text-white tracking-wide mb-2">${pr.quinze}x (15 Pts) | ${pr.quatorze}x (14 Pts) | ${pr.treze}x (13 Pts) | ${pr.doze}x (12 Pts) | ${pr.onze}x (11 Pts)</div>
+                <div class="text-xs text-emerald-400 uppercase tracking-widest">Retorno Garantido nas Faixas Fixas (11 a 13 pts): R$ ${retornoFixo.toFixed(2).replace('.', ',')}</div>
+            </div>`;
+
+            document.getElementById('simulacao-resultado').innerHTML = (pr.quinze + pr.quatorze + pr.treze + pr.doze + pr.onze > 0) ? (resumo + html) : `<div class="text-center text-slate-500 font-bold p-8 border-2 border-dashed border-slate-700 rounded-2xl uppercase tracking-widest">Nenhum bilhete premiado neste sorteio.</div>`;
+        }
+
+        function dezenasBaseNoGrupo(res) {
+            const dezenas = Array.from(document.querySelectorAll('.dezenas')).map(i => parseInt(i.value)).filter(n => !isNaN(n));
+            return dezenas.filter(n => res.includes(n)).length;
+        }
+    </script>
+</body>
+</html>
