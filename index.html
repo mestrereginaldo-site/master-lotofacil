@@ -18,7 +18,7 @@
         <div class="bg-gradient-to-r from-purple-700 to-fuchsia-900 text-white p-8 rounded-2xl shadow-xl text-center relative overflow-hidden">
             <div class="relative z-10">
                 <h1 class="text-4xl font-black tracking-tight mb-2">LOTOFÁCIL <span class="text-fuchsia-200">MASTER</span></h1>
-                <p class="text-purple-100 font-medium text-lg">Alta Densidade (76% do Globo) • Algoritmo de Atrasos • Fechamentos Determinísticos</p>
+                <p class="text-purple-100 font-medium text-lg">Alta Densidade (Até 80% do Globo) • Algoritmo de Atrasos • Fechamentos Determinísticos</p>
             </div>
             <div class="absolute -top-20 -right-20 w-64 h-64 bg-fuchsia-400 rounded-full opacity-20 blur-3xl"></div>
             <div class="absolute -bottom-20 -left-20 w-64 h-64 bg-purple-950 rounded-full opacity-30 blur-3xl"></div>
@@ -57,6 +57,9 @@
                         <option value="18_14">18 Dezenas Econômica (14 Jogos - R$ 49,00)</option>
                         <option value="18_24" selected>18 Dezenas Reforçada (24 Jogos - R$ 84,00)</option>
                         <option value="19_32">19 Dezenas Marreta (32 Jogos - R$ 112,00)</option>
+                        <option value="20_44">20 Dezenas Econômica (44 Jogos - R$ 154,00)</option>
+                        <option value="20_50">20 Dezenas Equilibrada (50 Jogos - R$ 175,00)</option>
+                        <option value="20_60">20 Dezenas Marreta (60 Jogos - R$ 210,00)</option>
                     </select>
                 </div>
 
@@ -122,6 +125,10 @@
         const MAX_DEZENAS = 25;
         const TAMANHO_JOGO = 15;
 
+        // Últimos sorteios oficiais (Concurso 3840 e Concurso 3839)
+        const CONCURSO_3840 = [1, 2, 5, 6, 7, 8, 9, 12, 13, 14, 15, 17, 18, 23, 25];
+        const CONCURSO_3839 = [1, 3, 4, 5, 7, 8, 9, 10, 12, 14, 15, 18, 19, 21, 24];
+
         window.onload = () => {
             mudarModo();
             const saved = localStorage.getItem('lotofacil_master_pro');
@@ -158,13 +165,17 @@
             btn.querySelector('span:last-child').innerText = 'Conectando...';
 
             let carregouSucesso = false;
+            let ultimoConcursoAPI = 0;
 
             try {
                 const res = await fetch('https://loteriascaixa-api.herokuapp.com/api/lotofacil');
                 if (res.ok) {
                     const dados = await res.json();
-                    historicoSorteios = dados.slice(0, 50).map(c => c.dezenas.map(Number));
-                    carregouSucesso = true;
+                    if (Array.isArray(dados) && dados.length > 0) {
+                        ultimoConcursoAPI = Number(dados[0].concurso || 0);
+                        historicoSorteios = dados.slice(0, 50).map(c => c.dezenas.map(Number));
+                        carregouSucesso = true;
+                    }
                 }
             } catch (e) {}
 
@@ -174,23 +185,26 @@
                     if (res.ok) {
                         const dados = await res.json();
                         if(dados.listaDezenas) {
-                            historicoSorteios = [dados.listaDezenas.map(Number)];
+                            ultimoConcursoAPI = Number(dados.numero || 0);
+                            historicoSorteios = [dados.listaDezenas.map(Number), CONCURSO_3839];
                             carregouSucesso = true;
                         }
                     }
                 } catch (e) {}
             }
 
-            if (!carregouSucesso) {
-                // Base estatística de contingência (números ausentes no último sorteio 3837 primeiro)
-                const ultimoSorteio = [3, 4, 5, 7, 8, 10, 11, 14, 16, 17, 20, 22, 23, 24, 25];
-                const ausentes = Array.from({length: MAX_DEZENAS}, (_, i) => i + 1).filter(n => !ultimoSorteio.includes(n));
-                dezenasAtrasadas = [...ausentes, ...ultimoSorteio];
-                renderListaAtrasadas();
-                mostrarToast("Radar carregado com base nos ausentes do conc. 3837!", "info");
-            } else {
+            if (carregouSucesso) {
+                // Se a API externa estiver parada no Concurso 3839, injeta o Concurso 3840 no topo do histórico
+                if (ultimoConcursoAPI > 0 && ultimoConcursoAPI < 3840) {
+                    historicoSorteios.unshift(CONCURSO_3840);
+                }
                 calcularAtrasadas();
-                mostrarToast("Radar estatístico atualizado!", "success");
+                mostrarToast("Radar atualizado com base pós-Concurso 3840!", "success");
+            } else {
+                // Contingência offline atualizada com os Concursos 3840 e 3839
+                historicoSorteios = [CONCURSO_3840, CONCURSO_3839];
+                calcularAtrasadas();
+                mostrarToast("Radar carregado com base nos ausentes do conc. 3840!", "info");
             }
 
             spinner.classList.add('hidden');
@@ -208,9 +222,22 @@
                 });
             });
 
+            // Desempate determinístico mantendo a ordem real de represamento acumulada
+            const ordemPrioridade3840 = [22, 11, 16, 20, 3, 4, 10, 19, 21, 24, 6, 2, 13, 17, 23, 25];
+
             dezenasAtrasadas = Object.keys(ultimasVezesSorteada)
                 .map(Number)
-                .sort((a, b) => ultimasVezesSorteada[b] - ultimasVezesSorteada[a]);
+                .sort((a, b) => {
+                    if (ultimasVezesSorteada[b] !== ultimasVezesSorteada[a]) {
+                        return ultimasVezesSorteada[b] - ultimasVezesSorteada[a];
+                    }
+                    const idxA = ordemPrioridade3840.indexOf(a);
+                    const idxB = ordemPrioridade3840.indexOf(b);
+                    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+                    if (idxA !== -1) return -1;
+                    if (idxB !== -1) return 1;
+                    return a - b;
+                });
 
             renderListaAtrasadas();
         }
@@ -231,7 +258,7 @@
 
             const container = document.getElementById('input-container');
             container.innerHTML = '';
-            container.className = qtdeDezenasAtual === 18 ? "grid grid-cols-6 gap-2 sm:gap-3" : "grid grid-cols-5 sm:grid-cols-7 gap-2 sm:gap-3";
+            container.className = qtdeDezenasAtual === 18 ? "grid grid-cols-6 gap-2 sm:gap-3" : qtdeDezenasAtual === 20 ? "grid grid-cols-5 gap-2 sm:gap-3" : "grid grid-cols-5 sm:grid-cols-7 gap-2 sm:gap-3";
 
             for(let i=0; i<qtdeDezenasAtual; i++) {
                 container.innerHTML += `<input type="number" class="dezenas w-full p-3 border-2 border-slate-300 rounded-xl text-center text-lg sm:text-xl font-black text-slate-800 focus:border-purple-500 focus:ring-4 focus:ring-purple-200 focus:outline-none transition-all shadow-sm" min="1" max="25" placeholder="--">`;
